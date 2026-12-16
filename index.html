@@ -99,6 +99,16 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// экранный вывод ошибок: если что-то упадёт — увидим сообщение прямо на странице
+window.addEventListener('error', e => {
+  const el = document.getElementById('msg');
+  if (el) { el.style.color = '#ff5a3c'; el.textContent = 'ОШИБКА: ' + (e.message || e.error); el.style.opacity = 1; G.msgT = 1e9; }
+});
+window.addEventListener('unhandledrejection', e => {
+  const el = document.getElementById('msg');
+  if (el) { el.style.color = '#ff5a3c'; el.textContent = 'ОШИБКА: ' + (e.reason && e.reason.message || e.reason); el.style.opacity = 1; G.msgT = 1e9; }
+});
+
 // ============ УТИЛИТЫ ============
 const R = (a=1,b) => b===undefined ? Math.random()*a : a+Math.random()*(b-a);
 const RI = (a,b) => Math.floor(R(a,b+1));
@@ -244,6 +254,7 @@ const G = {
 };
 
 // ============ РЕНДЕР, СЦЕНА, ПОСТ ============
+const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
@@ -356,7 +367,7 @@ function lamp(x, z, dead = false, flick = false) {
     const l = new THREE.PointLight(0xd7ffe0, 10, 13, 1.7);
     l.position.set(x, H - .35, z);
     scene.add(l);
-    if (flick) lightPulses.push({ l, base: 10, mode: 'flicker', t: R(0, 9) });
+    if (flick) G.lightPulses.push({ l, base: 10, mode: 'flicker', t: R(0, 9) });
   }
 }
 
@@ -435,9 +446,8 @@ function buildRoom(cx, cz, w, d, gaps = {}) {
 function consoleUnit(x, z, ry = 0) {
   addBox(1.35, 1.05, .65, x, .52, z, matDark, ry, true);
   const sc = new THREE.PlaneGeometry(1.05, .6);
-  sc.rotateX(-Math.PI / 2.6); sc.rotateY(ry);
-  sc.translate(x + Math.sin(ry) * -.0, 1.08, z + Math.cos(ry) * .3);
-  addGeo(sc, matScreen);
+  sc.rotateX(-Math.PI / 2.6);
+  addGeo(sc, matScreen, x, 1.08, z + Math.cos(ry) * .3, ry);
 }
 function crate(x, z, s = 1, ry = 0) {
   addBox(1.2 * s, 1.2 * s, 1.2 * s, x, .6 * s, z, matRust, ry, true);
@@ -475,7 +485,7 @@ const stainMat = new THREE.MeshStandardMaterial({ color: 0x160606, roughness: .1
 for (let i = 0; i < 7; i++) {
   const sg = new THREE.CircleGeometry(R(.35, 1.1), 16);
   sg.rotateX(-Math.PI / 2); sg.translate(R(-5, 5), .012, R(-5.5, 5.5));
-  addGeo(sg, stainMat);
+  addGeo(sg, stainMat, 0, 0, 0);
 }
 
 // машинный зал: двигатель, пар, красная сигнализация
@@ -488,7 +498,7 @@ engineRing.rotation.x = Math.PI / 2; engineRing.position.set(43, 3.4, -2);
 scene.add(engineRing);
 const alarm = new THREE.PointLight(0xff3014, 0, 22, 1.6);
 alarm.position.set(43, 3, 2.5); scene.add(alarm);
-lightPulses.push({ l: alarm, base: 0, mode: 'alarm', t: 0 });
+G.lightPulses.push({ l: alarm, base: 0, mode: 'alarm', t: 0 });
 lamp(43, 5, false, false); lamp(40, -5, true, false);
 for (let i = 0; i < 5; i++) crate(R(-5, 5) + 43, R(3, 6.5), R(.8, 1.4), R(0, TAU));
 
